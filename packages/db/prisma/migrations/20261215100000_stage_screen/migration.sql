@@ -1,0 +1,2 @@
+ALTER TABLE "SetlistItem" ADD COLUMN "stage" JSONB;
+ALTER TABLE "Team" ADD COLUMN "stage" JSONB;

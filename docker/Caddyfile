@@ -1,0 +1,21 @@
+# SITE_ADDRESS — домен (slides.example.com → автоматичний HTTPS) або ":80" для локальної мережі.
+{$SITE_ADDRESS}
+
+encode zstd gzip
+
+# Великі файли (відео-фони до 200 МБ) ідуть напряму в API.
+request_body {
+	max_size 210MB
+}
+
+handle /api/* {
+	reverse_proxy api:3001
+}
+
+handle /socket.io/* {
+	reverse_proxy api:3001
+}
+
+handle {
+	reverse_proxy web:3000
+}

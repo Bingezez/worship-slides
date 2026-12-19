@@ -1,0 +1,1 @@
+ALTER TYPE "ItemType" ADD VALUE 'IMAGE';

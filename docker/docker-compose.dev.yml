@@ -1,0 +1,31 @@
+# Лише інфраструктура для розробки (web/api/worker запускаються локально через pnpm dev):
+#   docker compose -f docker/docker-compose.dev.yml up -d
+# Альтернатива без Docker: pnpm services (вбудовані PostgreSQL і Redis).
+name: worship-slides-dev
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: slides
+      POSTGRES_USER: slides
+      POSTGRES_PASSWORD: slides
+    ports: ['5432:5432']
+    volumes: [pgdata_dev:/var/lib/postgresql/data]
+
+  redis:
+    image: redis:7
+    ports: ['6379:6379']
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345
+    ports: ['9000:9000', '9001:9001']
+    volumes: [miniodata_dev:/data]
+
+volumes:
+  pgdata_dev: {}
+  miniodata_dev: {}

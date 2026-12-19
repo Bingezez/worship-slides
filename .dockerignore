@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+.data
+.git
+.env
+packages/db/generated
+e2e
+docs
+*.md
+**/.next-check

@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+
+/* Шрифти тем слайдів: вбудовані, з кирилицею, працюють без інтернету. */
+@import '@fontsource-variable/montserrat/index.css';
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/open-sans/index.css';
+@import '@fontsource-variable/oswald/index.css';
+@import '@fontsource-variable/noto-serif/index.css';
+@import '@fontsource-variable/playfair-display/index.css';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Темний інтерфейс: пульт не має сліпити в залі. */
+  --color-bg: #0b0c0f;
+  --color-surface: #14161b;
+  --color-raised: #1c1f26;
+  --color-line: #2a2e38;
+  --color-line-strong: #3a404d;
+  --color-ink: #f2f3f5;
+  --color-ink-soft: #b6bac4;
+  --color-ink-mute: #7d8290;
+  --color-accent: #f5b83d;
+  --color-accent-strong: #ffca5c;
+  --color-accent-ink: #1b1403;
+  --color-live: #ef4444;
+  --color-ok: #34d399;
+  --color-warn: #fbbf24;
+  --color-danger: #f87171;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+
+/* Тонкі скролбари в темній темі */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+@keyframes ws-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ws-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Сторінка друку: один слайд = одна сторінка 1920×1080 */
+@page {
+  size: 1920px 1080px;
+  margin: 0;
+}
+
+@keyframes ws-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

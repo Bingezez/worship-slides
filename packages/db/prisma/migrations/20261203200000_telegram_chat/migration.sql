@@ -1,0 +1,8 @@
+CREATE TABLE "TelegramChat" (
+    "chatId" TEXT NOT NULL,
+    "teamId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "TelegramChat_pkey" PRIMARY KEY ("chatId")
+);
+ALTER TABLE "TelegramChat" ADD CONSTRAINT "TelegramChat_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Setlist" ADD COLUMN "revision" INTEGER NOT NULL DEFAULT 0;

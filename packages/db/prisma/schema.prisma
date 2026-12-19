@@ -1,0 +1,394 @@
+// Модель даних Worship Slides (розділ 5 архітектури).
+// Відмінності від документа описано в docs/DECISIONS.md.
+
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../generated/client"
+  binaryTargets = ["native", "debian-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Team {
+  id             String       @id @default(cuid())
+  name           String
+  /// Короткий код кімнати показу, напр. "ABC123"
+  roomCode       String       @unique
+  /// Виводити рядок ліцензії CCLI на останньому слайді пісні
+  showCcli       Boolean      @default(true)
+  /// Стартовий (титульний) слайд на початку кожного показу
+  startSlide     Boolean      @default(true)
+  /// Текст стартового слайда; порожньо = назва служіння
+  startSlideText String?
+  /// Статичні слайди-зображення (id Media) після титульного — QR-код, оголошення тощо
+  startSlideMediaIds String[]
+  /// налаштування екрана для співаків (StageOptions)
+  stage          Json?
+  /// спільний вступ для всіх програм (SetlistIntro); null = старий вигляд (титул + картинки)
+  intro          Json?
+  defaultThemeId String?
+  defaultTheme   Theme?       @relation("TeamDefaultTheme", fields: [defaultThemeId], references: [id], onDelete: SetNull)
+  logoMediaId    String?
+  logoMedia      Media?       @relation("TeamLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  users          Membership[]
+  songs          Song[]
+  setlists       Setlist[]
+  themes         Theme[]      @relation("TeamThemes")
+  profiles       ServiceProfile[]
+  media          Media[]      @relation("TeamMedia")
+  importJobs     ImportJob[]
+  exportJobs     ExportJob[]
+  sessions       Session[]
+  telegramChats  TelegramChat[]
+  createdAt      DateTime     @default(now())
+}
+
+/// Чат Telegram, з якого аудіо потрапляє в медіатеку команди
+model TelegramChat {
+  chatId    String   @id
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String?
+  passwordHash String
+  memberships  Membership[]
+  sessions     Session[]
+  createdAt    DateTime     @default(now())
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  /// sha256 від токена з cookie
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  OPERATOR
+}
+
+model Membership {
+  userId String
+  teamId String
+  role   Role   @default(OPERATOR)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([userId, teamId])
+}
+
+enum SectionType {
+  VERSE
+  CHORUS
+  PRE_CHORUS
+  BRIDGE
+  INTRO
+  OUTRO
+  TAG
+  OTHER
+}
+
+model Song {
+  id         String        @id @default(cuid())
+  teamId     String
+  team       Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title      String
+  author     String?
+  /// тональність
+  key        String?
+  /// темп, BPM
+  tempo      Int?
+  /// посилання на відео (YouTube)
+  videoUrl   String?
+  language   String?       @default("uk")
+  sourceUrl  String?
+  ccliNumber String?
+  /// ["V1","C","V2","C","B","C"]
+  order      String[]
+  sections   Section[]
+  /// тема за замовчуванням для пісні
+  themeId    String?
+  theme      Theme?        @relation(fields: [themeId], references: [id], onDelete: SetNull)
+  tags       String[]
+  /// акорди: { ключ рядка слів → акорди над ним }
+  chords     Json?
+  /// нормалізований текст для пошуку (назва + автор + слова)
+  searchText String
+  items      SetlistItem[]
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([teamId, title])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+model Section {
+  id       String      @id @default(cuid())
+  songId   String
+  song     Song        @relation(fields: [songId], references: [id], onDelete: Cascade)
+  /// "V1", "C", "B"
+  code     String
+  type     SectionType
+  /// "Куплет 1"
+  label    String
+  lines    String[]
+  /// [[рядок, рядок], [рядок, рядок]] — готове розбиття
+  slides   Json
+  position Int
+
+  @@unique([songId, code])
+}
+
+model Theme {
+  id              String        @id @default(cuid())
+  teamId          String
+  team            Team          @relation("TeamThemes", fields: [teamId], references: [id], onDelete: Cascade)
+  name            String
+  fontFamily      String        @default("Montserrat")
+  fontSize        Int           @default(64)
+  fontWeight      Int           @default(700)
+  textColor       String        @default("#FFFFFF")
+  textShadow      Boolean       @default(true)
+  /// left|center|right
+  textAlign       String        @default("center")
+  /// top|middle|bottom
+  vAlign          String        @default("middle")
+  uppercase       Boolean       @default(false)
+  maxLines        Int           @default(4)
+  maxChars        Int           @default(40)
+  lineHeight      Float         @default(1.25)
+  bgColor         String        @default("#000000")
+  bgMediaId       String?
+  bgMedia         Media?        @relation("ThemeBackground", fields: [bgMediaId], references: [id], onDelete: SetNull)
+  /// затемнення 0..1
+  bgOverlay       Float         @default(0.4)
+  bgBlur          Int           @default(0)
+  /// crossfade між слайдами, мс (0 = вимкнено)
+  transitionMs    Int           @default(200)
+  /// cover | contain
+  bgFit           String        @default("cover")
+  /// розкладка тексту: поля (px полотна), ширина блоку (%), підкладка (0..1), обведення (px), інтервал (em)
+  paddingX        Int           @default(120)
+  paddingY        Int           @default(80)
+  textWidth       Int           @default(100)
+  plate           Float         @default(0)
+  textStroke      Int           @default(0)
+  letterSpacing   Float         @default(0)
+  songs           Song[]
+  profiles        ServiceProfile[] @relation("ProfileTheme")
+  items           SetlistItem[]
+  defaultForTeams Team[]        @relation("TeamDefaultTheme")
+  createdAt       DateTime      @default(now())
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+}
+
+model Media {
+  id           String    @id @default(cuid())
+  teamId       String
+  team         Team      @relation("TeamMedia", fields: [teamId], references: [id], onDelete: Cascade)
+  type         MediaType
+  name         String
+  /// ключ об'єкта у сховищі (URL будується як /files/<key>)
+  key          String    @unique
+  /// мініатюра (для відео — кадр-постер)
+  thumbKey     String?
+  mime         String
+  size         Int
+  width        Int?
+  height       Int?
+  /// AUDIO: тривалість у секундах і рівні гучності (0..1) для малюнка хвилі
+  duration     Float?
+  peaks        Json?
+  /// збережено в наборі логотипів
+  isLogo       Boolean   @default(false)
+  themes       Theme[]   @relation("ThemeBackground")
+  logoForTeams Team[]    @relation("TeamLogo")
+  items        SetlistItem[] @relation("ItemVideo")
+  profileLogos ServiceProfile[] @relation("ProfileLogo")
+  createdAt    DateTime  @default(now())
+}
+
+model Setlist {
+  id        String        @id @default(cuid())
+  teamId    String
+  team      Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  name      String
+  date      DateTime
+  /// тип служіння (недільне, молодіжне…)
+  profileId String?
+  profile   ServiceProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  /// шаблон програми (не показується серед служінь)
+  isTemplate Boolean      @default(false)
+  /// власний вступ цієї програми (SetlistIntro); null = вступ команди
+  intro     Json?
+  /// зростає з кожним збереженням пунктів
+  revision  Int           @default(0)
+  items     SetlistItem[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([teamId, date])
+}
+
+enum ItemType {
+  SONG
+  PRESENTATION
+  VIDEO
+  TEXT
+  COUNTDOWN
+  SCRIPTURE
+  BLANK
+  AUDIO
+  HEADER
+  IMAGE
+}
+
+/// Встановлений переклад Біблії (спільний для всіх команд)
+model BibleTranslation {
+  id          String       @id
+  name        String
+  language    String
+  verses      Int          @default(0)
+  installedAt DateTime     @default(now())
+  rows        BibleVerse[]
+}
+
+model BibleVerse {
+  translation   String
+  translationRef BibleTranslation @relation(fields: [translation], references: [id], onDelete: Cascade)
+  book          Int
+  chapter       Int
+  verse         Int
+  text          String
+
+  @@id([translation, book, chapter, verse])
+  @@index([translation, book, chapter])
+}
+
+/// Тип служіння команди (недільне, молодіжне…): свої назва, час, тема, лого та текст стартового слайда
+model ServiceProfile {
+  id             String    @id @default(cuid())
+  teamId         String
+  team           Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  name           String
+  /// 0 = неділя … 6 = субота; null = без розкладу
+  weekday        Int?
+  /// "10:00"
+  time           String?
+  themeId        String?
+  theme          Theme?    @relation("ProfileTheme", fields: [themeId], references: [id], onDelete: SetNull)
+  logoMediaId    String?
+  logoMedia      Media?    @relation("ProfileLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  startSlideText String?
+  /// колір позначки у списку, #RRGGBB
+  color          String    @default("#F5B83D")
+  position       Int       @default(0)
+  setlists       Setlist[]
+
+  @@index([teamId, position])
+}
+
+model SetlistItem {
+  id            String   @id @default(cuid())
+  setlistId     String
+  setlist       Setlist  @relation(fields: [setlistId], references: [id], onDelete: Cascade)
+  position      Int
+  type          ItemType
+  songId        String?
+  song          Song?    @relation(fields: [songId], references: [id], onDelete: Cascade)
+  themeId       String?
+  theme         Theme?   @relation(fields: [themeId], references: [id], onDelete: SetNull)
+  /// інший порядок секцій для цього служіння
+  orderOverride String[]
+  /// { name, pages: ["presentations/.../page-1.png", ...] } — ключі у сховищі
+  presentation  Json?
+  /// відео з бібліотеки (тип VIDEO)
+  mediaId       String?
+  media         Media?   @relation("ItemVideo", fields: [mediaId], references: [id], onDelete: SetNull)
+  /// заголовок для TEXT / PRESENTATION / COUNTDOWN
+  title         String?
+  /// оголошення
+  text          String?
+  /// COUNTDOWN: до якого моменту йде відлік
+  countdownTo   DateTime?
+  /// SCRIPTURE: { translation, reference, versesPerSlide }
+  scripture     Json?
+  /// стиль елемента поверх теми (ThemeOverride)
+  style         Json?
+  /// музика елемента (AudioCue): окремий трек або фон під слайдами
+  audio         Json?
+  /// запланована тривалість, секунди
+  duration      Int?
+  /// закреслено: лишається в програмі, але не показується
+  skipped       Boolean  @default(false)
+  /// TEXT без тексту: true — на екрані назва, false — лише фон
+  showTitle     Boolean  @default(true)
+  /// SONG: зсув тональності акордів у півтонах (0 = як у пісні)
+  transpose     Int      @default(0)
+  /// SONG: показувати акорди цієї пісні співакам
+  showChords    Boolean  @default(true)
+  /// VIDEO з YouTube без скачування: { id, start }
+  youtube       Json?
+  /// для екрана співаків: { notes, mediaId } — підказки й картинка з нотами
+  stage         Json?
+
+  @@index([setlistId, position])
+}
+
+model ImportJob {
+  id        String   @id @default(cuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  /// song | presentation | collection | batch
+  kind      String   @default("song")
+  /// queued|fetching|cleaning|ai|done|failed
+  status    String
+  /// { url } | { text } | { fileKey, fileName }
+  input     Json
+  /// ImportedSong | Presentation
+  result    Json?
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([teamId, createdAt])
+}
+
+model ExportJob {
+  id        String   @id @default(cuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  /// pptx | pdf
+  format    String
+  /// { setlistId } | { songId }
+  target    Json
+  /// queued|rendering|done|failed
+  status    String
+  fileKey   String?
+  fileName  String?
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

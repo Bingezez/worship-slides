@@ -1,0 +1,40 @@
+{
+  "name": "@ws/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch --preserveWatchOutput",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "migrate": "prisma migrate deploy --schema node_modules/@ws/db/prisma/schema.prisma"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.0",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-fastify": "^11.1.0",
+    "@nestjs/platform-socket.io": "^11.1.0",
+    "@nestjs/websockets": "^11.1.0",
+    "@ws/config": "workspace:*",
+    "@ws/db": "workspace:*",
+    "@ws/shared": "workspace:*",
+    "@ws/slide-engine": "workspace:*",
+    "@ws/storage": "workspace:*",
+    "bullmq": "^5.58.0",
+    "fastify": "5.11.3",
+    "ioredis": "^5.7.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "socket.io": "^4.8.1",
+    "zod": "^4.1.0",
+    "prisma": "~6.19.3"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.0"
+  }
+}

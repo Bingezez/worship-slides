@@ -1,0 +1,33 @@
+# Railway: HTTPS робить сама платформа, тут лише розподіл запитів усередині контейнера.
+{
+	auto_https off
+	admin off
+}
+
+:{$PORT:8080}
+
+encode zstd gzip
+
+header {
+	X-Content-Type-Options nosniff
+	X-Frame-Options SAMEORIGIN
+	Referrer-Policy same-origin
+	Strict-Transport-Security "max-age=31536000"
+}
+
+# Великі файли (відео й аудіо до 200 МБ) ідуть напряму в API.
+request_body {
+	max_size 210MB
+}
+
+handle /api/* {
+	reverse_proxy 127.0.0.1:3001
+}
+
+handle /socket.io/* {
+	reverse_proxy 127.0.0.1:3001
+}
+
+handle {
+	reverse_proxy 127.0.0.1:3000
+}

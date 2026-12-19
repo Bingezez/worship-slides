@@ -1,0 +1,1 @@
+ALTER TABLE "SetlistItem" ADD COLUMN "skipped" BOOLEAN NOT NULL DEFAULT false;

@@ -1,0 +1,42 @@
+{
+  "name": "@ws/worker",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx watch --clear-screen=false src/main.ts",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.131.0",
+    "@mozilla/readability": "^0.6.0",
+    "@ws/config": "workspace:*",
+    "@ws/db": "workspace:*",
+    "@ws/shared": "workspace:*",
+    "@ws/slide-engine": "workspace:*",
+    "@ws/storage": "workspace:*",
+    "bullmq": "^5.58.0",
+    "ioredis": "^5.7.0",
+    "jsdom": "^26.1.0",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.11.0",
+    "openai": "^6.0.0",
+    "pdf-parse": "^2.4.0",
+    "playwright": "^1.55.0",
+    "pptx-preview": "^1.0.7",
+    "pptxgenjs": "^4.0.1",
+    "robots-parser": "^3.0.1",
+    "undici": "^7.16.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^21.1.7",
+    "@types/node": "^22.0.0",
+    "tsup": "^8.5.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.0"
+  }
+}

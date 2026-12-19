@@ -1,0 +1,1 @@
+ALTER TABLE "SetlistItem" ADD COLUMN "showChords" BOOLEAN NOT NULL DEFAULT true;

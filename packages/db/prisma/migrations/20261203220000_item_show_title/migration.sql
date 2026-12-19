@@ -1,0 +1,1 @@
+ALTER TABLE "SetlistItem" ADD COLUMN "showTitle" BOOLEAN NOT NULL DEFAULT true;
